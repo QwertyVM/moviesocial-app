@@ -85,10 +85,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   // Índice del estreno principal enfocado en la Gran Cartelera
   const [activeIdx, setActiveIdx] = useState<number>(0);
+  const [isCrossfading, setIsCrossfading] = useState<boolean>(false);
 
   // Watchlist de usuario
   const [watchlistIds, setWatchlistIds] = useState<string[]>([]);
   const [savingWatchlist, setSavingWatchlist] = useState(false);
+  const [watchlistAnim, setWatchlistAnim] = useState(false);
 
   // Modal para compartir (WhatsApp + Chat Interno + Enlace)
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
@@ -139,15 +141,37 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const activeMovie = n > 0 ? movies[Math.min(activeIdx, n - 1)] : null;
   const isSpotlight = Boolean(activeMovie && spotlight && spotlight.movie.id === activeMovie.id);
 
-  // Navegación en bucle infinito
+  // Navegación en bucle infinito y centrado suave del thumbnail
+  const scrollToActiveThumb = () => {
+    setTimeout(() => {
+      if (activeThumbRef.current && reelContainerRef.current) {
+        activeThumbRef.current.scrollIntoView({
+          behavior: 'smooth',
+          inline: 'center',
+          block: 'nearest',
+        });
+      }
+    }, 50);
+  };
+
+  const triggerCrossfade = (nextIdx: number) => {
+    setIsCrossfading(true);
+    setTimeout(() => {
+      setActiveIdx(nextIdx);
+      setIsCrossfading(false);
+    }, 180);
+  };
+
   const goToNext = () => {
     if (n === 0) return;
-    setActiveIdx((prev) => (prev + 1) % n);
+    triggerCrossfade((activeIdx + 1) % n);
+    scrollToActiveThumb();
   };
 
   const goToPrev = () => {
     if (n === 0) return;
-    setActiveIdx((prev) => (prev - 1 + n) % n);
+    triggerCrossfade((activeIdx - 1 + n) % n);
+    scrollToActiveThumb();
   };
 
   // Rotación con la rueda del ratón
@@ -230,6 +254,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     try {
       const res = await api.toggleWatchlist(activeMovie, currentUser.id);
       setWatchlistIds(res.movieIds);
+      if (!isInWatchlist) {
+        setWatchlistAnim(true);
+        setTimeout(() => setWatchlistAnim(false), 1400);
+      }
     } catch (err: any) {
       alert(err.message || 'Error al actualizar tu Watchlist');
     } finally {
@@ -277,21 +305,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[1780px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-between h-full max-h-[calc(100vh-4rem)] overflow-hidden py-1 sm:py-2">
+    <div className="w-full max-w-[1780px] mx-auto px-3 sm:px-6 lg:px-12 xl:px-16 flex flex-col justify-between min-h-[calc(100vh-4rem)] md:h-[calc(100vh-4rem)] md:max-h-[calc(100vh-4rem)] overflow-y-auto md:overflow-hidden py-2 sm:py-3">
       
       {/* ============================================================== */}
-      {/* 1. SECCIÓN PRINCIPAL: ESCENARIO DE ESTRENO (SIN SCROLL VERTICAL) */}
+      {/* 1. SECCIÓN PRINCIPAL: ESCENARIO DE ESTRENO                     */}
       {/* ============================================================== */}
-      <section className="flex flex-col justify-between flex-grow h-full overflow-hidden gap-2 sm:gap-3">
+      <section className="flex flex-col justify-between flex-grow h-full gap-2 sm:gap-3">
         
         {/* Cabecera sutil de cartelera */}
         <div className="flex items-center justify-between gap-3 pb-1.5 border-b border-cinema-border/50 flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-2 px-3 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[11px] font-bold shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] sm:text-[11px] font-bold shadow-sm">
+              <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>EN SALAS DE CINE</span>
             </span>
-            <span className="text-xs text-cinema-textMuted font-mono">
+            <span className="text-[11px] sm:text-xs text-cinema-textMuted font-mono">
               {activeLocation.country} • Cartelera Oficial
             </span>
           </div>
@@ -311,7 +339,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onWheel={handleWheelLoop}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="relative flex flex-col justify-between my-auto flex-grow gap-2 sm:gap-3 overflow-hidden select-none py-1"
+            className="relative flex flex-col justify-between my-auto flex-grow gap-2 sm:gap-3 select-none py-1"
           >
             {/* Resplandor Ambiental Cinematográfico de Gran Escala */}
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
@@ -322,203 +350,186 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               />
             </div>
 
-            {/* ESCENARIO PRINCIPAL: SPLIT HORIZONTAL 2 COLUMNAS (1080P) */}
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 xl:gap-14 items-center my-auto w-full px-2 sm:px-4">
+            {/* ESCENARIO PRINCIPAL: SPLIT HORIZONTAL 2 COLUMNAS (ALINEADO Y 100% RESPONSIVE) */}
+            <div className={`relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 lg:gap-14 xl:gap-16 md:items-stretch items-center my-auto w-full px-1 sm:px-4 lg:px-6 transition-opacity duration-300 ${isCrossfading ? 'opacity-40' : 'opacity-100'}`}>
               
-              {/* COLUMNA IZQUIERDA: AFICHE TEATRAL IMPONENTE (5 COLS) */}
-              {/* 'Ver Ficha Cinéfila' aparece ÚNICAMENTE al hacer hover sobre este elemento de contexto */}
-              <div className="md:col-span-5 flex flex-col items-center justify-center">
+              {/* COLUMNA IZQUIERDA: AFICHE TEATRAL (ADAPTABLE EN MÓVIL Y ESCRITORIO) */}
+              <div className="md:col-span-5 flex items-center justify-center">
                 <div
                   onClick={() => onSelectMovie(activeMovie)}
-                  className="relative group/poster cursor-pointer h-[36vh] sm:h-[44vh] md:h-[48vh] lg:h-[53vh] max-h-[490px] aspect-[2/3] rounded-3xl overflow-hidden border-2 border-cinema-gold/80 shadow-[0_30px_90px_-10px_rgba(0,0,0,0.98),0_0_60px_-10px_rgba(229,169,60,0.3)] ring-2 ring-black/80 transition-all duration-500 transform hover:scale-[1.02]"
+                  className="relative group/poster cursor-pointer h-[32vh] sm:h-[40vh] md:h-[46vh] lg:h-[52vh] max-h-[520px] aspect-[2/3] rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.9)] sm:shadow-[0_30px_90px_rgba(0,0,0,0.92)] border border-white/15 transition-all duration-500 hover:scale-[1.02]"
                 >
                   <img
                     src={activeMovie.posterURL}
                     alt={activeMovie.title}
-                    className="w-full h-full object-cover filter brightness-100 group-hover/poster:brightness-105 transition-all duration-500"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover/poster:scale-105"
                   />
-                  {/* Hover Interactivo: Solo en el Afiche */}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/poster:opacity-100 transition-opacity duration-300 bg-black/50 backdrop-blur-[2px]">
-                    <span className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-cinema-gold text-black font-black text-xs sm:text-sm tracking-wide shadow-2xl flex items-center gap-2 transform scale-95 group-hover/poster:scale-100 transition-transform">
-                      <Clapperboard className="w-4 h-4" />
-                      <span>Ver Ficha Cinéfila</span>
+                  {/* Hover Interactivo */}
+                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/poster:opacity-100 transition-opacity duration-300 bg-black/40 backdrop-blur-[2px]">
+                    <span className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-black font-bold text-xs sm:text-sm tracking-wide shadow-2xl flex items-center gap-2 transition-transform transform scale-95 group-hover/poster:scale-100">
+                      <Clapperboard className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-black" />
+                      <span>Ficha Cinéfila</span>
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* COLUMNA DERECHA: EDICIÓN CINÉFILA & ACCIONES (7 COLS) */}
-              <div className="md:col-span-7 flex flex-col justify-center text-left gap-3 sm:gap-4 max-w-3xl">
+              {/* COLUMNA DERECHA: EDICIÓN CINÉFILA & ACCIONES (RESPONSIVE DE BORDE A BORDE) */}
+              <div className="md:col-span-7 flex flex-col justify-between gap-3 sm:gap-4 md:gap-0 py-1 sm:py-2 lg:py-3 max-w-3xl h-full text-center md:text-left">
                 
-                {/* Spotlight Tagline si existe */}
-                {isSpotlight && spotlight?.tagline && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-amber-300 font-sans font-semibold flex items-center gap-1.5 text-xs bg-amber-500/10 px-3 py-0.5 rounded-full border border-amber-500/25">
-                      <Award className="w-3.5 h-3.5 text-cinema-gold" />
+                {/* BLOQUE SUPERIOR: Spotlight, Título & Metadatos */}
+                <div className="flex flex-col gap-1.5 sm:gap-2.5 items-center md:items-start">
+                  {/* Spotlight o Tagline */}
+                  {isSpotlight && spotlight?.tagline ? (
+                    <span className="text-cinema-gold font-semibold text-xs sm:text-sm tracking-wide">
                       {spotlight.tagline}
                     </span>
-                  </div>
-                )}
+                  ) : null}
 
-                {/* Título de la Película (Clickeable con cursor-pointer y hover) */}
-                <h1
-                  onClick={() => onSelectMovie(activeMovie)}
-                  className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white tracking-tight uppercase leading-none line-clamp-2 cursor-pointer hover:text-cinema-gold transition-colors"
-                >
-                  {activeMovie.title}
-                </h1>
-
-                {/* Metadatos Principales */}
-                <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-gray-300 font-medium">
-                  {activeMovie.director && (
-                    <>
-                      <span className="text-white font-bold">Dirección: {activeMovie.director}</span>
-                      <span className="text-cinema-border">•</span>
-                    </>
-                  )}
-                  <span className="font-mono text-cinema-textMuted">{activeMovie.releaseYear}</span>
-                  <span className="text-cinema-border">•</span>
-                  <span className="text-cinema-gold font-mono font-bold flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    {formatDuration(activeMovie.runtimeMinutes)}
-                  </span>
-                  {activeMovie.productionCompany && (
-                    <>
-                      <span className="text-cinema-border">•</span>
-                      <span className="text-gray-400 font-medium">{activeMovie.productionCompany}</span>
-                    </>
-                  )}
-                </div>
-
-                {/* Categorías Temáticas (Sin hashtag) */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {(activeMovie.genres || ['Cine de Autor']).slice(0, 4).map((g) => (
-                    <span
-                      key={g}
-                      className="px-3 py-0.5 rounded-full bg-white/5 border border-white/10 hover:border-cinema-gold/40 text-cinema-gold text-xs font-semibold tracking-wide transition-colors"
-                    >
-                      {g}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Sinopsis de Impacto (Clickeable) */}
-                <p
-                  onClick={() => onSelectMovie(activeMovie)}
-                  className="text-xs sm:text-sm text-gray-200/90 leading-relaxed line-clamp-2 sm:line-clamp-3 font-normal max-w-2xl cursor-pointer hover:text-white transition-colors"
-                >
-                  {activeMovie.overview || 'Una de las propuestas más esperadas de la cartelera de autor de esta temporada.'}
-                </p>
-
-                {/* MATRIZ DE CALIFICACIONES OFICIALES */}
-                <div className="flex items-center gap-2.5 sm:gap-3.5 flex-wrap pt-0.5">
-                  {/* Rating Oficial */}
-                  <div
-                    title="Rating Oficial (Ponderado de Crítica Internacional y Audiencia)"
-                    className="flex items-center gap-2.5 py-1.5 px-3.5 rounded-2xl bg-amber-500/15 border border-cinema-gold/50 text-cinema-gold shadow-md"
-                  >
-                    <Sparkles className="w-4 h-4 fill-cinema-gold flex-shrink-0" />
-                    <div className="flex flex-col leading-none">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-cinema-gold/80">Rating Oficial</span>
-                      <span className="font-mono font-black text-base sm:text-lg text-white">{compositeScore.toFixed(1)}</span>
-                    </div>
-                  </div>
-
-                  {/* Tomatometer */}
-                  <div
-                    title={`Tomatometer: ${rtCritics ?? 'N/A'}% Crítica`}
-                    className="flex items-center gap-2 py-1.5 px-3 rounded-2xl bg-white/5 border border-white/10 text-cinema-textSecondary"
-                  >
-                    <span className="text-sm">🍅</span>
-                    <div className="flex flex-col leading-none">
-                      <span className="text-[10px] uppercase font-bold text-cinema-textMuted">Crítica</span>
-                      <span className="font-mono font-bold text-xs sm:text-sm text-white">{rtCritics != null ? `${rtCritics}%` : '-'}</span>
-                    </div>
-                  </div>
-
-                  {/* Popcornmeter */}
-                  <div
-                    title={`Popcornmeter: ${rtAudience ?? 'N/A'}% Audiencia`}
-                    className="flex items-center gap-2 py-1.5 px-3 rounded-2xl bg-white/5 border border-white/10 text-cinema-textSecondary"
-                  >
-                    <span className="text-sm">🍿</span>
-                    <div className="flex flex-col leading-none">
-                      <span className="text-[10px] uppercase font-bold text-cinema-textMuted">Audiencia</span>
-                      <span className="font-mono font-bold text-xs sm:text-sm text-white">{rtAudience != null ? `${rtAudience}%` : '-'}</span>
-                    </div>
-                  </div>
-
-                  {/* IMDb */}
-                  <div
-                    title={`IMDb: ${imdbScore ? imdbScore.toFixed(1) : 'N/A'}/10`}
-                    className="flex items-center gap-2 py-1.5 px-3 rounded-2xl bg-white/5 border border-white/10 text-cinema-textSecondary"
-                  >
-                    <span className="text-[9px] bg-cinema-imdb text-black px-1.5 rounded font-black font-sans leading-none py-0.5">IMDb</span>
-                    <div className="flex flex-col leading-none">
-                      <span className="text-[10px] uppercase font-bold text-cinema-textMuted">Puntuación</span>
-                      <span className="font-mono font-bold text-xs sm:text-sm text-white">{imdbScore != null ? `${imdbScore.toFixed(1)}/10` : '-'}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ACCIONES PRINCIPALES: BOTÓN VER FICHA + GUARDAR + TRÁILER Y COMPARTIR */}
-                <div className="flex items-center gap-2.5 pt-1.5 flex-wrap">
-                  {/* Botón Principal: Ver Ficha Cinéfila (Directo y Destacado) */}
-                  <button
+                  {/* Título de la Película en Gran Escala */}
+                  <h1
                     onClick={() => onSelectMovie(activeMovie)}
-                    className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-cinema-gold hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs sm:text-sm flex items-center gap-2 shadow-xl shadow-amber-950/40 transition-all hover:scale-105 active:scale-95"
-                    title="Abrir la ficha cinéfila completa con calificaciones y reparto"
+                    className="text-2xl sm:text-4xl md:text-4xl lg:text-5xl xl:text-6xl font-black text-white tracking-tight uppercase leading-[1.08] cursor-pointer hover:text-cinema-gold transition-colors line-clamp-2"
                   >
-                    <Clapperboard className="w-4 h-4" />
-                    <span>Ver Ficha Cinéfila</span>
-                  </button>
+                    {activeMovie.title}
+                  </h1>
 
-                  {/* Botón 2: Guardar en Watchlist */}
-                  <button
-                    onClick={handleToggleWatchlist}
-                    disabled={savingWatchlist}
-                    className={`px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-2 shadow-xl ${
-                      isInWatchlist
-                        ? 'bg-amber-500/25 text-cinema-gold border-2 border-cinema-gold/70 shadow-amber-950/50'
-                        : 'bg-cinema-surface hover:bg-cinema-card border border-cinema-border hover:border-cinema-gold/40 text-white'
-                    }`}
-                    title="Guardar en tu Watchlist personal"
-                  >
-                    {isInWatchlist ? (
+                  {/* Metadatos en Línea Legible */}
+                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs sm:text-sm text-gray-300 font-medium pt-0.5">
+                    {activeMovie.director && (
                       <>
-                        <BookmarkCheck className="w-4 h-4 text-cinema-gold fill-cinema-gold" />
-                        <span>En tu Watchlist</span>
-                      </>
-                    ) : (
-                      <>
-                        <Bookmark className="w-4 h-4 text-cinema-gold" />
-                        <span>Quiero Verla</span>
+                        <span className="text-white font-semibold">{activeMovie.director}</span>
+                        <span className="text-white/30">•</span>
                       </>
                     )}
-                  </button>
-
-                  {/* Botón 3: Tráiler Oficial en YouTube (Solo Icono) */}
-                  {activeMovie.trailer && (
-                    <a
-                      href={activeMovie.trailer.youtubeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2.5 sm:p-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white shadow-xl shadow-red-950/50 transition-all hover:scale-110 active:scale-95 flex items-center justify-center flex-shrink-0"
-                      title={`Ver tráiler oficial en la App de YouTube (${activeMovie.trailer.languageLabel})`}
-                    >
-                      <YouTubeIcon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-white" />
-                    </a>
-                  )}
-
-                  {/* Botón 4: Compartir (Solo Icono) */}
-                  <button
-                    onClick={handleOpenShareModal}
-                    className="p-2.5 sm:p-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black shadow-xl shadow-emerald-950/50 transition-all hover:scale-110 active:scale-95 flex items-center justify-center flex-shrink-0"
-                    title="Compartir por WhatsApp o Chat interno"
-                  >
-                    <Share2 className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-black" />
-                  </button>
+                    <span className="font-mono text-cinema-textMuted">{activeMovie.releaseYear}</span>
+                    <span className="text-white/30">•</span>
+                    <span className="font-mono text-cinema-gold font-bold">
+                      {formatDuration(activeMovie.runtimeMinutes)}
+                    </span>
+                    {activeMovie.genres?.length > 0 && (
+                      <>
+                        <span className="text-white/30">•</span>
+                        <span className="text-gray-300">{activeMovie.genres.slice(0, 3).join(' / ')}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
+
+                {/* BLOQUE MEDIO: Sinopsis & Matriz de Calificaciones Más Visible */}
+                <div className="flex flex-col gap-2.5 sm:gap-4 py-1.5 sm:py-3 items-center md:items-start">
+                  {/* Sinopsis de Impacto */}
+                  <p
+                    onClick={() => onSelectMovie(activeMovie)}
+                    className="text-xs sm:text-sm md:text-base text-gray-200/95 leading-relaxed line-clamp-2 sm:line-clamp-3 font-normal cursor-pointer hover:text-white transition-colors"
+                  >
+                    {activeMovie.overview || 'Una de las propuestas más esperadas de la cartelera de autor de esta temporada.'}
+                  </p>
+
+                  {/* MATRIZ DE CALIFICACIONES (AMPLIADA Y NÍTIDA) */}
+                  <div className="flex items-center justify-center md:justify-start gap-4 sm:gap-6 text-xs sm:text-sm font-mono pt-1 flex-wrap">
+                    {/* Rating Oficial */}
+                    <div className="flex items-baseline gap-1.5 sm:gap-2" title="Rating Oficial">
+                      <span className="text-cinema-gold font-bold text-base sm:text-lg">★</span>
+                      <span className="text-white font-black text-base sm:text-xl">{compositeScore.toFixed(1)}</span>
+                      <span className="text-[10px] sm:text-xs text-cinema-gold/90 font-bold uppercase tracking-wider">OFICIAL</span>
+                    </div>
+
+                    {/* Tomatometer */}
+                    {rtCritics != null && (
+                      <div className="flex items-baseline gap-1 sm:gap-1.5 text-gray-200" title="Tomatometer Crítica">
+                        <span className="text-sm sm:text-base">🍅</span>
+                        <span className="font-bold text-white text-sm sm:text-base">{rtCritics}%</span>
+                      </div>
+                    )}
+
+                    {/* Popcornmeter */}
+                    {rtAudience != null && (
+                      <div className="flex items-baseline gap-1 sm:gap-1.5 text-gray-200" title="Popcornmeter Audiencia">
+                        <span className="text-sm sm:text-base">🍿</span>
+                        <span className="font-bold text-white text-sm sm:text-base">{rtAudience}%</span>
+                      </div>
+                    )}
+
+                    {/* IMDb */}
+                    {imdbScore != null && (
+                      <div className="flex items-baseline gap-1 sm:gap-1.5 text-gray-200" title="IMDb">
+                        <span className="text-[9px] sm:text-[10px] font-sans font-bold bg-amber-400 text-black px-1.5 py-0.5 rounded">IMDb</span>
+                        <span className="font-bold text-white text-sm sm:text-base">{imdbScore.toFixed(1)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* BLOQUE INFERIOR: Botones de Acción y Salas Responsive */}
+                <div className="flex flex-col gap-2.5 sm:gap-3 pt-1 sm:pt-2 items-center md:items-start">
+                  <div className="flex items-center justify-center md:justify-start gap-2.5 sm:gap-3.5 flex-wrap w-full sm:w-auto">
+                    {/* Botón Principal Sólido Ampliado */}
+                    <button
+                      onClick={() => onSelectMovie(activeMovie)}
+                      className="flex-1 sm:flex-initial px-4 sm:px-6 py-2.5 sm:py-3 rounded-full bg-white hover:bg-gray-100 text-black font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xl transition-transform hover:scale-[1.03] active:scale-[0.98]"
+                      title="Abrir la ficha cinéfila completa"
+                    >
+                      <Clapperboard className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
+                      <span>Ficha Completa</span>
+                    </button>
+
+                    {/* Botón Watchlist Sutil Ampliado */}
+                    <button
+                      onClick={handleToggleWatchlist}
+                      disabled={savingWatchlist}
+                      aria-label={isInWatchlist ? `Quitar ${activeMovie.title} de tu Watchlist` : `Guardar en tu Watchlist`}
+                      className={`flex-1 sm:flex-initial px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-bold border transition-all flex items-center justify-center gap-1.5 sm:gap-2 ${
+                        isInWatchlist
+                          ? 'bg-cinema-gold/20 border-cinema-gold text-cinema-gold shadow-md shadow-amber-950/30'
+                          : 'border-white/20 hover:border-white/50 text-gray-200 hover:text-white bg-transparent'
+                      }`}
+                    >
+                      {isInWatchlist ? (
+                        <>
+                          <BookmarkCheck className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-cinema-gold fill-cinema-gold" />
+                          <span>En Watchlist</span>
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-gray-300" />
+                          <span>Quiero Verla</span>
+                        </>
+                      )}
+                    </button>
+
+                    {/* Tráiler Ampliado */}
+                    {activeMovie.trailer && (
+                      <a
+                        href={activeMovie.trailer.youtubeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-gray-300 hover:text-white flex items-center gap-1.5 sm:gap-2 transition-colors hover:bg-white/5 rounded-full"
+                        title="Ver tráiler en YouTube"
+                      >
+                        <YouTubeIcon className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-red-500" />
+                        <span>Tráiler</span>
+                      </a>
+                    )}
+
+                    {/* Compartir Ampliado */}
+                    <button
+                      onClick={handleOpenShareModal}
+                      className="p-2 sm:p-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-full transition-colors"
+                      title="Compartir"
+                    >
+                      <Share2 className="w-3.5 sm:w-4 h-3.5 sm:h-4" />
+                    </button>
+                  </div>
+
+                  {/* Contexto de Salas Sutil */}
+                  {activeMovie.theatersPlaying && activeMovie.theatersPlaying.length > 0 && (
+                    <p className="text-[11px] sm:text-xs text-gray-400 font-mono text-center md:text-left">
+                      Salas: <span className="text-gray-200 font-medium">{activeMovie.theatersPlaying.slice(0, 3).join(' • ')}</span>
+                    </p>
+                  )}
+                </div>
+
               </div>
             </div>
 
@@ -530,24 +541,33 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               onWheel={handleWheelLoop}
               onTouchStart={handleReelTouchStart}
               onTouchEnd={handleReelTouchEnd}
-              className="flex-shrink-0 pt-2 pb-0.5 border-t border-cinema-border/50"
+              className="flex-shrink-0 pt-2 pb-1.5 border-t border-cinema-border/50"
             >
-              <div className="flex items-center justify-between mb-1 px-1 max-w-4xl mx-auto">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-cinema-textMuted flex items-center gap-1.5">
-                  <Film className="w-3.5 h-3.5 text-cinema-gold" />
-                  Estrenos en Cartelera
-                </span>
+              <div className="flex items-center justify-between mb-1.5 px-1 max-w-4xl mx-auto">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-cinema-textMuted flex items-center gap-1.5">
+                    <Film className="w-3.5 h-3.5 text-cinema-gold" />
+                    Estrenos en Cartelera
+                  </span>
+                  {n > 0 && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-cinema-gold">
+                      {String(activeIdx + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={goToPrev}
-                    className="p-1 rounded-lg bg-cinema-card hover:bg-cinema-surface border border-cinema-border text-cinema-textMuted hover:text-white transition-colors"
+                    aria-label="Ver estreno anterior en cartelera"
+                    className="p-1.5 rounded-lg bg-cinema-card hover:bg-cinema-surface border border-cinema-border text-cinema-textMuted hover:text-white transition-colors"
                     title="Estreno anterior"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={goToNext}
-                    className="p-1 rounded-lg bg-cinema-card hover:bg-cinema-surface border border-cinema-border text-cinema-textMuted hover:text-white transition-colors"
+                    aria-label="Ver siguiente estreno en cartelera"
+                    className="p-1.5 rounded-lg bg-cinema-card hover:bg-cinema-surface border border-cinema-border text-cinema-textMuted hover:text-white transition-colors"
                     title="Siguiente estreno"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -555,11 +575,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 </div>
               </div>
 
-              {/* Riel de Miniaturas Pequeñas CENTRADAS (justify-center) */}
-              <div className="w-full flex items-center justify-center overflow-hidden">
+              {/* Riel de Miniaturas Pequeñas CENTRADAS (Sin scroll horizontal visible y con padding suficiente para no recortar) */}
+              <div className="w-full flex items-center justify-center overflow-hidden py-1">
                 <div
                   ref={reelContainerRef}
-                  className="flex items-center justify-center gap-2 sm:gap-2.5 overflow-x-auto py-0.5 scrollbar-none scroll-smooth max-w-full"
+                  className="flex items-center justify-center gap-2.5 sm:gap-3 overflow-x-auto py-2 px-4 no-scrollbar scroll-smooth max-w-full"
                 >
                   {movies.map((m, idx) => {
                     const isActive = idx === activeIdx;
@@ -567,17 +587,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       <button
                         key={m.id}
                         ref={isActive ? activeThumbRef : null}
-                        onClick={() => setActiveIdx(idx)}
-                        className={`relative flex-shrink-0 w-12 sm:w-14 md:w-16 aspect-[2/3] rounded-xl overflow-hidden transition-all duration-300 text-left ${
+                        onClick={() => triggerCrossfade(idx)}
+                        className={`relative flex-shrink-0 w-14 sm:w-16 md:w-20 aspect-[2/3] rounded-xl overflow-hidden transition-all duration-300 text-left ${
                           isActive
-                            ? 'ring-2 ring-cinema-gold scale-105 shadow-[0_4px_20px_rgba(229,169,60,0.4)] z-10'
+                            ? 'ring-2 ring-cinema-gold scale-105 shadow-[0_6px_24px_rgba(229,169,60,0.45)] z-10'
                             : 'opacity-50 hover:opacity-90 filter grayscale-[20%] hover:grayscale-0'
                         }`}
                         title={`${m.title} (${m.releaseYear})`}
                       >
                         <img src={m.posterURL} alt={m.title} className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-1">
-                          <span className="text-[9px] text-cinema-gold font-mono font-bold leading-none">
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent flex flex-col justify-end p-1.5">
+                          <span className="text-[10px] text-cinema-gold font-mono font-bold leading-none">
                             ★ {m.ratings.compositeScore?.toFixed(1) || 'N/A'}
                           </span>
                         </div>

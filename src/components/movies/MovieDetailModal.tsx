@@ -418,307 +418,233 @@ export const MovieDetailModal: React.FC<MovieDetailModalProps> = ({
             </div>
 
             {/* ============================================================== */}
-            {/* MEJORA 2: 3 PASTILLAS DE ESTADO PERSONAL CINÉFILO             */}
-            {/* [ + Quiero Verla ] [ ✓ Ya la vi ] [ ♥ Favorita ]               */}
+            {/* BARRA DE CALIFICACIONES MINIMALISTA (SCOREBOARD INTEGRADO)     */}
             {/* ============================================================== */}
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {/* Pastilla 1: Quiero Verla (Watchlist) */}
-              <button
-                onClick={() => handleToggleStatus('toggle_watchlist')}
-                disabled={savingStatus}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all shadow-sm ${
-                  inWatchlist
-                    ? 'bg-amber-500/20 text-cinema-gold border-2 border-cinema-gold/70'
-                    : 'bg-cinema-card hover:bg-cinema-surface text-gray-300 border border-cinema-border'
-                }`}
-                title="Guardar en tu lista de películas por ver"
-              >
-                {inWatchlist ? (
-                  <>
-                    <BookmarkCheck className="w-4 h-4 text-cinema-gold fill-cinema-gold" />
-                    <span>En tu Watchlist</span>
-                  </>
-                ) : (
-                  <>
-                    <Bookmark className="w-4 h-4 text-cinema-gold" />
-                    <span>Quiero Verla</span>
-                  </>
-                )}
-              </button>
-
-              {/* Pastilla 2: Ya la vi (Historial de Visionado) */}
-              <button
-                onClick={() => handleToggleStatus('toggle_watched')}
-                disabled={savingStatus}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all shadow-sm ${
-                  isWatched
-                    ? 'bg-emerald-500/20 text-emerald-400 border-2 border-emerald-500/70'
-                    : 'bg-cinema-card hover:bg-cinema-surface text-gray-300 border border-cinema-border'
-                }`}
-                title="Marcar como ya vista en tu historial cinéfilo"
-              >
-                <Eye className={`w-4 h-4 ${isWatched ? 'text-emerald-400 fill-emerald-400/20' : 'text-gray-400'}`} />
-                <span>{isWatched ? 'Ya la vi ✓' : 'Marcar: Ya la vi'}</span>
-              </button>
-
-              {/* Pastilla 3: Favorita (Top de Películas) */}
-              <button
-                onClick={() => handleToggleStatus('toggle_favorite')}
-                disabled={savingStatus}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all shadow-sm ${
-                  isFavorite
-                    ? 'bg-rose-500/20 text-rose-400 border-2 border-rose-500/70'
-                    : 'bg-cinema-card hover:bg-cinema-surface text-gray-300 border border-cinema-border'
-                }`}
-                title="Marcar como una de tus películas favoritas de culto"
-              >
-                <Heart className={`w-4 h-4 ${isFavorite ? 'text-rose-400 fill-rose-400' : 'text-gray-400'}`} />
-                <span>{isFavorite ? 'En Favoritas ♥' : 'Favorita'}</span>
-              </button>
-            </div>
-
-            {/* ============================================================== */}
-            {/* MEJORA 3: INDICADOR DE CÍRCULO SOCIAL DE AMIGOS INTERESADOS    */}
-            {/* ============================================================== */}
-            {friendsInterested.length > 0 && (
-              <div className="flex items-center gap-3 p-3 sm:p-3.5 rounded-2xl bg-cinema-card/70 border border-cinema-border text-xs">
-                <div className="flex -space-x-2 overflow-hidden flex-shrink-0">
-                  {friendsInterested.slice(0, 3).map((f) => (
-                    <img
-                      key={f.id}
-                      src={f.avatarUrl}
-                      alt={f.displayName}
-                      title={f.displayName}
-                      className="inline-block h-7 w-7 rounded-full ring-2 ring-cinema-bg object-cover"
-                    />
-                  ))}
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-1.5 leading-tight">
-                  <span className="text-gray-300 font-medium">
-                    A <strong className="text-white font-bold">{friendsInterested.length} cinéfilos de tu círculo</strong> les interesa ver este estreno:
-                  </span>
-                  <span className="text-cinema-gold font-bold">
-                    {friendsInterested.map((f) => f.displayName).join(', ')}
-                  </span>
+            <div className="flex items-center justify-between gap-2 p-3 sm:p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex-wrap backdrop-blur-md">
+              {/* 1. Rating Oficial */}
+              <div className="flex items-center gap-2.5 px-2">
+                <span className="text-cinema-gold text-lg">★</span>
+                <div className="flex flex-col leading-none">
+                  <span className="text-[10px] uppercase font-bold text-cinema-gold/90">Rating Oficial</span>
+                  <div className="flex items-baseline gap-1 mt-0.5">
+                    <span className="font-mono font-black text-xl text-white">{compositeScore.toFixed(1)}</span>
+                    <span className="text-[10px] text-gray-500 font-mono">/10</span>
+                  </div>
                 </div>
               </div>
-            )}
 
-            {/* ============================================================== */}
-            {/* 3. MATRIZ DE CALIFICACIONES (INCLUYENDO COMUNIDAD MOVIESOCIAL) */}
-            {/* ============================================================== */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
-              {/* 1. Rating Oficial (Ponderado de Crítica Internacional) */}
-              <div className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-amber-500/10 border border-cinema-gold/40 text-cinema-gold shadow-sm">
-                <span className="text-[11px] sm:text-xs uppercase font-bold tracking-wider text-cinema-gold/90 mb-1 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 fill-cinema-gold" />
-                  <span>Rating Oficial</span>
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-2xl sm:text-3xl font-black font-mono text-white">
-                    {compositeScore.toFixed(1)}
-                  </span>
-                  <span className="text-cinema-gold text-lg">★</span>
+              <div className="h-7 w-[1px] bg-white/10 hidden sm:block" />
+
+              {/* 2. Comunidad MovieSocial */}
+              <div className="flex items-center gap-2.5 px-2">
+                <Users className="w-4 h-4 text-indigo-400" />
+                <div className="flex flex-col leading-none">
+                  <span className="text-[10px] uppercase font-bold text-indigo-300">Comunidad</span>
+                  <div className="flex items-baseline gap-1 mt-0.5">
+                    <span className="font-mono font-black text-xl text-white">{communityAvg ? communityAvg.toFixed(1) : '-'}</span>
+                    <span className="text-[10px] text-gray-500 font-mono">{reviews.length > 0 ? `(${reviews.length})` : 'sin votos'}</span>
+                  </div>
                 </div>
-                <span className="text-[10px] text-cinema-textMuted font-mono mt-0.5">Consenso Crítica / 10</span>
               </div>
 
-              {/* 2. ITEM DEDICADO: Comunidad MovieSocial (Calificaciones de Nuestros Usuarios) */}
-              <div className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-indigo-950/25 border border-indigo-500/40 shadow-sm text-indigo-300">
-                <span className="text-[11px] sm:text-xs uppercase font-bold tracking-wider text-indigo-300 mb-1 flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Comunidad MovieSocial</span>
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-2xl sm:text-3xl font-black font-mono text-white">
-                    {communityAvg ? communityAvg.toFixed(1) : '-'}
-                  </span>
-                  <span className="text-indigo-400 text-lg">★</span>
-                </div>
-                <span className="text-[10px] text-cinema-textMuted font-mono mt-0.5">
-                  {reviews.length > 0 ? `${reviews.length} votos en plataforma` : 'Aún sin calificaciones'}
-                </span>
-              </div>
+              <div className="h-7 w-[1px] bg-white/10 hidden sm:block" />
 
               {/* 3. IMDb */}
-              <div className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-[#141208] border border-cinema-imdb/40 shadow-sm">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <span className="px-1.5 py-0.5 rounded bg-cinema-imdb text-black font-black text-[10px] leading-tight">
-                    IMDb
-                  </span>
-                  {movie.imdbId && (
-                    <a
-                      href={`https://www.imdb.com/title/${movie.imdbId}/`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-cinema-imdb hover:text-white text-xs font-bold"
-                      title="Ver ficha oficial en IMDb"
-                    >
-                      ↗
-                    </a>
-                  )}
+              <div className="flex items-center gap-2 px-2">
+                <span className="px-1.5 py-0.5 rounded bg-cinema-imdb text-black font-black text-[9px] leading-tight">IMDb</span>
+                <div className="flex flex-col leading-none">
+                  <span className="text-[10px] uppercase font-bold text-gray-400">Puntuación</span>
+                  <div className="flex items-baseline gap-1 mt-0.5">
+                    <span className="font-mono font-black text-xl text-white">{imdbScore ? imdbScore.toFixed(1) : 'N/A'}</span>
+                    {movie.imdbId && (
+                      <a href={`https://www.imdb.com/title/${movie.imdbId}/`} target="_blank" rel="noopener noreferrer" className="text-cinema-imdb hover:text-white text-xs font-bold">↗</a>
+                    )}
+                  </div>
                 </div>
-                <span className="text-2xl sm:text-3xl font-black font-mono text-white">
-                  {imdbScore ? imdbScore.toFixed(1) : 'N/A'}
-                </span>
-                <span className="text-[10px] text-cinema-textMuted font-mono mt-0.5">
-                  {movie.ratings.imdbVotes ? `${movie.ratings.imdbVotes} votos` : 'Puntuación IMDb'}
-                </span>
               </div>
 
-              {/* 4. Rotten Tomatoes (Crítica y Audiencia) */}
-              <div className="flex flex-col items-center justify-center p-3.5 rounded-2xl bg-red-950/20 border border-red-500/30 shadow-sm">
-                <span className="text-[11px] sm:text-xs uppercase font-bold tracking-wider text-red-300 mb-1 flex items-center gap-1">
-                  <span>🍅</span> Tomatometer
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl sm:text-3xl font-black font-mono text-white">
-                    {rtCritics != null ? `${rtCritics}%` : 'N/A'}
-                  </span>
-                  {rtAudience != null && (
-                    <span className="text-xs text-cinema-textMuted font-mono">
-                      (🍿 {rtAudience}%)
-                    </span>
-                  )}
+              <div className="h-7 w-[1px] bg-white/10 hidden sm:block" />
+
+              {/* 4. Rotten Tomatoes */}
+              <div className="flex items-center gap-2 px-2">
+                <span className="text-base">🍅</span>
+                <div className="flex flex-col leading-none">
+                  <span className="text-[10px] uppercase font-bold text-gray-400">Rotten Tomatoes</span>
+                  <div className="flex items-baseline gap-1.5 mt-0.5">
+                    <span className="font-mono font-black text-xl text-white">{rtCritics != null ? `${rtCritics}%` : 'N/A'}</span>
+                    {rtAudience != null && (
+                      <span className="text-[11px] text-gray-400 font-mono">🍿 {rtAudience}%</span>
+                    )}
+                  </div>
                 </div>
-                <span className="text-[10px] text-cinema-textMuted font-mono mt-0.5">Crítica Oficial RT</span>
               </div>
             </div>
 
             {/* ============================================================== */}
-            {/* MEJORA 1: CALIFICACIÓN RÁPIDA 1-CLIC DE 5 ESTRELLAS DIRECTA   */}
+            {/* DISTRIBUCIÓN EN 2 COLUMNAS (FICHA TÉCNICA & INTERACCIÓN SOCIAL) */}
             {/* ============================================================== */}
-            <div className="flex flex-col gap-2.5 p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-cinema-card to-cinema-surface border border-cinema-gold/40 shadow-inner">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                    <Star className="w-4 h-4 text-cinema-gold fill-cinema-gold" />
-                    <span>Tu Calificación Cinéfila (1 Clic)</span>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              
+              {/* COLUMNA IZQUIERDA (7 COLS): SINOPSIS & REPARTO PRINCIPAL */}
+              <div className="lg:col-span-7 flex flex-col gap-5">
+                {/* Sinopsis */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-bold text-cinema-textMuted uppercase tracking-wider flex items-center gap-1.5">
+                    <Clapperboard className="w-3.5 h-3.5 text-cinema-gold" />
+                    Sinopsis
                   </span>
-                  <span className="text-[11px] text-cinema-textMuted mt-0.5">
-                    {userRating
-                      ? `Has calificado esta película con ${userRating.toFixed(1)} ★`
-                      : 'Haz clic en una estrella para registrar tu valoración de inmediato'}
-                  </span>
+                  <p className="text-sm sm:text-[15px] text-gray-300 leading-relaxed font-normal">
+                    {movie.overview || 'Sin descripción disponible para esta película.'}
+                  </p>
                 </div>
 
-                {/* 5 Estrellas Interactivas */}
-                <div className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-2xl border border-cinema-border/70">
-                  {[1, 2, 3, 4, 5].map((starVal) => {
-                    const isLit = hoverStar !== null ? starVal <= hoverStar : (userRating !== null && starVal <= userRating);
-                    return (
-                      <button
-                        key={starVal}
-                        onClick={() => handleOneClickRating(starVal)}
-                        onMouseEnter={() => setHoverStar(starVal)}
-                        onMouseLeave={() => setHoverStar(null)}
-                        disabled={isSubmittingRating}
-                        className="p-1 transition-transform hover:scale-125 focus:outline-none cursor-pointer"
-                        title={`${starVal} de 5 estrellas`}
-                      >
-                        <Star
-                          className={`w-6 h-6 transition-colors ${
-                            isLit
-                              ? 'text-cinema-gold fill-cinema-gold drop-shadow-[0_0_8px_rgba(229,169,60,0.6)]'
-                              : 'text-cinema-textMuted/40 hover:text-cinema-gold/60'
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                  {userRating && (
-                    <span className="text-xs font-mono font-bold text-cinema-gold ml-1">
-                      {userRating.toFixed(1)} ★
+                {/* Los 4 Actores Clave */}
+                {movie.cast && movie.cast.length > 0 && (
+                  <div className="flex flex-col gap-2.5 pt-2">
+                    <span className="text-xs font-bold text-cinema-textMuted uppercase tracking-wider flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-cinema-gold" />
+                      Reparto Principal
                     </span>
-                  )}
-                </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {movie.cast.slice(0, 4).map((actor) => (
+                        <div
+                          key={actor.id}
+                          className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 flex items-center gap-2.5 hover:border-cinema-gold/30 transition-colors"
+                        >
+                          <div className="w-10 h-10 rounded-full overflow-hidden bg-cinema-surface flex-shrink-0 border border-white/10">
+                            {actor.profileURL ? (
+                              <img src={actor.profileURL} alt={actor.name} className="w-full h-full object-cover object-top" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-xs font-bold text-gray-400">
+                                {actor.name.charAt(0)}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-xs font-bold text-white truncate" title={actor.name}>{actor.name}</span>
+                            <span className="text-[10px] text-gray-400 truncate mt-0.5" title={actor.character}>{actor.character || 'Reparto'}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Mensaje de Confirmación Rápida */}
-              {ratingSuccessMsg && (
-                <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-semibold pt-1">
-                  <Check className="w-3.5 h-3.5" />
-                  <span>{ratingSuccessMsg}</span>
-                </div>
-              )}
-
-              {/* Caja opcional de pensamiento/crítica rápida tras calificar */}
-              {(showCommentBox || userRating) && (
-                <div className="flex flex-col sm:flex-row items-center gap-2 pt-2 border-t border-cinema-border/40">
-                  <input
-                    type="text"
-                    value={quickComment}
-                    onChange={(e) => setQuickComment(e.target.value)}
-                    placeholder="Escribe una breve opinión cinéfila (opcional)..."
-                    className="w-full px-3 py-2 rounded-xl bg-cinema-bg border border-cinema-border focus:border-cinema-gold text-xs text-white placeholder-cinema-textMuted outline-none"
-                  />
+              {/* COLUMNA DERECHA (5 COLS): ACCIONES, CALIFICADOR & AMIGOS */}
+              <div className="lg:col-span-5 flex flex-col gap-4 bg-white/[0.02] p-4 rounded-2xl border border-white/5">
+                
+                {/* 3 Pastillas de Estado Personal */}
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
-                    onClick={handleSaveQuickComment}
-                    disabled={isSubmittingRating}
-                    className="px-4 py-2 rounded-xl bg-cinema-gold hover:bg-amber-400 text-black text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-transform hover:scale-105 active:scale-95"
+                    onClick={() => handleToggleStatus('toggle_watchlist')}
+                    disabled={savingStatus}
+                    className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                      inWatchlist
+                        ? 'bg-amber-500/20 text-cinema-gold border border-cinema-gold/60'
+                        : 'bg-white/[0.05] hover:bg-white/[0.1] text-gray-300 border border-white/10'
+                    }`}
                   >
-                    <Send className="w-3 h-3" />
-                    <span>Publicar Opinión</span>
+                    {inWatchlist ? <BookmarkCheck className="w-3.5 h-3.5 text-cinema-gold" /> : <Bookmark className="w-3.5 h-3.5 text-gray-400" />}
+                    <span>{inWatchlist ? 'En Watchlist' : '+ Watchlist'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleToggleStatus('toggle_watched')}
+                    disabled={savingStatus}
+                    className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                      isWatched
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/60'
+                        : 'bg-white/[0.05] hover:bg-white/[0.1] text-gray-300 border border-white/10'
+                    }`}
+                  >
+                    <Eye className={`w-3.5 h-3.5 ${isWatched ? 'text-emerald-400' : 'text-gray-400'}`} />
+                    <span>{isWatched ? 'Ya la vi ✓' : 'Ya la vi'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleToggleStatus('toggle_favorite')}
+                    disabled={savingStatus}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                      isFavorite
+                        ? 'bg-rose-500/20 text-rose-400 border border-rose-500/60'
+                        : 'bg-white/[0.05] hover:bg-white/[0.1] text-gray-300 border border-white/10'
+                    }`}
+                    title="Favorita"
+                  >
+                    <Heart className={`w-3.5 h-3.5 ${isFavorite ? 'text-rose-400 fill-rose-400' : 'text-gray-400'}`} />
                   </button>
                 </div>
-              )}
-            </div>
 
-            {/* ============================================================== */}
-            {/* 4. SINOPSIS                                                    */}
-            {/* ============================================================== */}
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-bold text-cinema-textMuted uppercase tracking-wider flex items-center gap-1.5">
-                <Clapperboard className="w-3.5 h-3.5 text-cinema-gold" />
-                Sinopsis
-              </span>
-              <p className="text-sm sm:text-base text-gray-200 leading-relaxed font-normal">
-                {movie.overview || 'Sin descripción disponible para esta película.'}
-              </p>
-            </div>
-
-            {/* ============================================================== */}
-            {/* 5. LOS 4 ACTORES PRINCIPALES (REPARTO CLAVE)                   */}
-            {/* ============================================================== */}
-            {movie.cast && movie.cast.length > 0 && (
-              <div className="flex flex-col gap-3">
-                <span className="text-xs font-bold text-cinema-textMuted uppercase tracking-wider flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-cinema-gold" />
-                  Reparto Principal (4 Actores Clave)
-                </span>
-                
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {movie.cast.slice(0, 4).map((actor) => (
-                    <div
-                      key={actor.id}
-                      className="p-3 rounded-2xl bg-cinema-card border border-cinema-border flex items-center gap-3 hover:border-cinema-gold/40 transition-colors shadow-sm"
-                    >
-                      <div className="w-12 h-12 rounded-full overflow-hidden bg-cinema-surface flex-shrink-0 border-2 border-cinema-border shadow-inner">
-                        {actor.profileURL ? (
-                          <img
-                            src={actor.profileURL}
-                            alt={actor.name}
-                            className="w-full h-full object-cover object-top"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-sm font-bold text-cinema-textMuted bg-cinema-surface">
-                            {actor.name.charAt(0)}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-xs sm:text-sm font-bold text-white truncate" title={actor.name}>
-                          {actor.name}
-                        </span>
-                        <span className="text-[11px] text-cinema-textSecondary truncate mt-0.5" title={actor.character}>
-                          {actor.character || 'Reparto'}
-                        </span>
-                      </div>
+                {/* Calificador Rápido de 5 Estrellas (Nativo e Integrado) */}
+                <div className="flex flex-col gap-2 pt-2 border-t border-white/10">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-gray-300 uppercase tracking-wider">
+                      {userRating ? 'Tu Puntuación' : '¿Ya la viste? Califica:'}
+                    </span>
+                    {userRating && (
+                      <span className="text-xs font-mono font-bold text-cinema-gold">{userRating.toFixed(1)} ★</span>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-center gap-1.5 py-1">
+                    {[1, 2, 3, 4, 5].map((starVal) => {
+                      const isLit = hoverStar !== null ? starVal <= hoverStar : (userRating !== null && starVal <= userRating);
+                      return (
+                        <button
+                          key={starVal}
+                          onClick={() => handleOneClickRating(starVal)}
+                          onMouseEnter={() => setHoverStar(starVal)}
+                          onMouseLeave={() => setHoverStar(null)}
+                          disabled={isSubmittingRating}
+                          className="p-1 transition-transform hover:scale-125 focus:outline-none"
+                          title={`${starVal} de 5 estrellas`}
+                        >
+                          <Star className={`w-5 h-5 transition-colors ${isLit ? 'text-cinema-gold fill-cinema-gold drop-shadow-[0_0_6px_rgba(229,169,60,0.5)]' : 'text-gray-600 hover:text-cinema-gold/60'}`} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {ratingSuccessMsg && (
+                    <span className="text-[11px] text-emerald-400 text-center font-medium">{ratingSuccessMsg}</span>
+                  )}
+                  {(showCommentBox || userRating) && (
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <input
+                        type="text"
+                        value={quickComment}
+                        onChange={(e) => setQuickComment(e.target.value)}
+                        placeholder="Nota o micro-crítica..."
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 focus:border-cinema-gold text-xs text-white placeholder-gray-500 outline-none"
+                      />
+                      <button
+                        onClick={handleSaveQuickComment}
+                        disabled={isSubmittingRating}
+                        className="p-1.5 rounded-lg bg-cinema-gold hover:bg-amber-400 text-black text-xs font-bold transition-transform hover:scale-105"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                  ))}
+                  )}
                 </div>
+
+                {/* Amigos Interesados */}
+                {friendsInterested.length > 0 && (
+                  <div className="flex flex-col gap-2 pt-2 border-t border-white/10 text-xs">
+                    <span className="text-[11px] font-semibold text-gray-400">Interesados de tu círculo:</span>
+                    <div className="flex items-center gap-2">
+                      <div className="flex -space-x-1.5 overflow-hidden flex-shrink-0">
+                        {friendsInterested.slice(0, 3).map((f) => (
+                          <img key={f.id} src={f.avatarUrl} alt={f.displayName} className="inline-block h-6 w-6 rounded-full ring-2 ring-cinema-bg object-cover" />
+                        ))}
+                      </div>
+                      <span className="text-cinema-gold font-bold truncate text-[11px]">
+                        {friendsInterested.map((f) => f.displayName).join(', ')}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
 
             {/* ============================================================== */}
             {/* 6. SECCIÓN DE DEBATE Y CRÍTICAS (AMIGOS & COMUNIDAD)           */}
