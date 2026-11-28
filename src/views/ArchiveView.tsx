@@ -22,6 +22,7 @@ import {
   Plus,
   Compass,
   X,
+  SlidersHorizontal,
 } from "lucide-react";
 
 interface ArchiveViewProps {
@@ -116,6 +117,9 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
 
   // Modo de visualización (Grilla vs Lista 2-por-fila)
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+
+  // Panel colapsable de Filtros Avanzados
+  const [showFiltersPanel, setShowFiltersPanel] = useState(false);
 
   // Registro de imágenes con error de carga
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
@@ -385,36 +389,62 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       {/* ============================================================== */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
         
-        {/* Título y Badge identificador */}
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-amber-500/10 border border-cinema-gold/30 text-cinema-gold flex-shrink-0 shadow-[0_0_15px_rgba(229,169,60,0.12)]">
-            <Globe className="w-5 h-5 sm:w-6 sm:h-6" />
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white uppercase tracking-tight">
-                Filmoteca Mundial
-              </h1>
-              <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-cinema-gold/30 text-cinema-gold text-[10px] font-mono font-bold">
-                TMDB & IMDb Global
-              </span>
+        {/* Título, Badge identificador y Micro-Widget Cinéfilo */}
+        <div className="flex items-center justify-between md:justify-start gap-3 w-full md:w-auto">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-amber-500/10 border border-cinema-gold/30 text-cinema-gold flex-shrink-0 shadow-[0_0_15px_rgba(229,169,60,0.12)]">
+              <Globe className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <p className="text-xs text-cinema-textMuted font-mono">
-              {displayedMovies.length} títulos disponibles • Calificaciones oficiales y ficha técnica completa
-            </p>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+                  Filmoteca Mundial
+                </h1>
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500/15 border border-cinema-gold/30 text-cinema-gold text-[10px] font-mono font-bold">
+                  TMDB & IMDb Global
+                </span>
+              </div>
+              <p className="text-xs text-cinema-textMuted font-mono">
+                {displayedMovies.length} títulos disponibles
+              </p>
+            </div>
+          </div>
+
+          {/* Micro-Insignia Cinéfila compacta en el header */}
+          <div
+            title={`Nivel ${currentTier.title}: ${watchedCount}/${currentTarget} películas vistas`}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-cinema-gold/30 flex-shrink-0"
+          >
+            <span className="text-sm">{currentTier.badge}</span>
+            <div className="flex flex-col">
+              <span className="text-[11px] font-bold text-white leading-tight">
+                {currentTier.title}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <div className="w-14 h-1 rounded-full bg-black/60 overflow-hidden">
+                  <div
+                    className="h-full bg-cinema-gold rounded-full"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <span className="text-[9px] font-mono font-bold text-cinema-gold">
+                  {watchedCount}/{currentTarget}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Buscador y Switch Grilla/Lista */}
         <div className="flex items-center gap-3 w-full md:w-auto">
           {/* Buscador en vivo */}
-          <div className="relative flex-grow md:w-72 lg:w-96">
+          <div className="relative flex-grow md:w-72 lg:w-80">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-cinema-gold" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar título en base de datos mundial..."
+              placeholder="Buscar título en filmoteca mundial..."
               className="w-full pl-10 pr-9 py-2 rounded-xl bg-[#0D0F14] border border-white/10 focus:border-cinema-gold text-xs sm:text-sm text-white placeholder-cinema-textMuted outline-none shadow-md transition-all"
             />
             {searchQuery && (
@@ -456,16 +486,12 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       </div>
 
       {/* ============================================================== */}
-      {/* 2. BARRA INTEGRADA DE FILTROS & DESCUBRIMIENTO CINÉFILO        */}
+      {/* 2. BARRA DE DESCUBRIMIENTO MINIMALISTA (1 SOLA LÍNEA)           */}
       {/* ============================================================== */}
-      <div className="flex flex-col gap-3">
-        {/* Fila 1: Colecciones Temáticas + Micro-Widget de Nivel Cinéfilo */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          {/* Colecciones Especiales */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-2 rounded-2xl bg-[#0D0F14]/90 border border-white/10 backdrop-blur-md">
+          {/* Colecciones Temáticas Deslizables */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-grow">
-            <span className="text-[10px] font-mono text-cinema-gold font-bold uppercase tracking-wider mr-1.5 hidden sm:inline flex-shrink-0">
-              Colección:
-            </span>
             {COLLECTIONS.map((col) => {
               const Icon = col.icon;
               const isActive = selectedCollection === col.id;
@@ -478,8 +504,8 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                   }}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex-shrink-0 ${
                     isActive
-                      ? "bg-amber-500/20 text-cinema-gold border border-cinema-gold shadow-[0_0_12px_rgba(229,169,60,0.2)] font-bold scale-[1.02]"
-                      : "bg-[#0D0F14] hover:bg-white/5 text-gray-300 hover:text-white border border-white/10"
+                      ? "bg-amber-500/20 text-cinema-gold border border-cinema-gold font-bold shadow-[0_0_10px_rgba(229,169,60,0.15)]"
+                      : "bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white border border-transparent"
                   }`}
                 >
                   <Icon className={`w-3.5 h-3.5 ${isActive ? "text-cinema-gold" : "text-cinema-textMuted"}`} />
@@ -489,119 +515,52 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
             })}
           </div>
 
-          {/* Micro-Widget de Nivel Cinéfilo (Compacto y Elegante) */}
-          <div
-            title={
-              isTierCompleted
-                ? `¡Meta completada! Desbloqueaste la insignia ${currentTier.title}`
-                : `Mira ${currentTarget - watchedCount} película(s) más para alcanzar el nivel`
-            }
-            className="flex items-center justify-between sm:justify-end gap-3 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-amber-950/20 to-black/40 border border-cinema-gold/30 flex-shrink-0"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-base">{currentTier.badge}</span>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-                  <span>{currentTier.title}</span>
-                  <span className="text-[10px] font-mono text-cinema-gold font-normal">
-                    {watchedCount}/{currentTarget}
-                  </span>
-                </div>
-              </div>
-            </div>
-            {/* Mini barra de progreso */}
-            <div className="flex items-center gap-2 w-28 sm:w-32">
-              <div className="flex-grow h-1.5 rounded-full bg-black/60 border border-white/10 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-600 to-cinema-gold transition-all duration-500"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-mono font-bold text-cinema-gold">
-                {progressPercent}%
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Fila 2: Filtros de Exploración (Décadas + País + Género + Orden + Limpiar) */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-2.5 rounded-2xl bg-[#0D0F14]/80 border border-white/10 backdrop-blur-md">
-          {/* Píldoras de Décadas (scroll horizontal suave) */}
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
-            <span className="text-[10px] font-mono text-cinema-textMuted uppercase mr-1 hidden sm:inline flex-shrink-0">
-              Época:
-            </span>
-            {DECADES.map((d) => (
-              <button
-                key={d.id}
-                onClick={() => setSelectedDecade(d.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-                  selectedDecade === d.id
-                    ? "bg-cinema-gold text-black font-bold shadow-sm"
-                    : "bg-white/5 hover:bg-white/10 text-gray-300 border border-white/5"
-                }`}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Selectores estilizados de País y Género + Ordenamiento */}
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-between lg:justify-end flex-shrink-0">
-            {/* Selector por País */}
-            <div className="relative flex-grow sm:flex-grow-0">
-              <select
-                value={selectedCountry}
-                onChange={(e) => setSelectedCountry(e.target.value)}
-                className="w-full sm:w-auto pl-3 pr-8 py-1.5 rounded-xl bg-[#141720] border border-white/15 text-xs font-semibold text-gray-200 outline-none hover:border-cinema-gold/60 focus:border-cinema-gold transition-colors cursor-pointer appearance-none shadow-sm"
-              >
-                {COUNTRIES.map((c) => (
-                  <option key={c.id} value={c.id} className="bg-[#0D0F14] text-white">
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">
-                ▼
-              </span>
-            </div>
-
-            {/* Selector de Género */}
-            <div className="relative flex-grow sm:flex-grow-0">
-              <select
-                value={selectedGenre}
-                onChange={(e) => setSelectedGenre(e.target.value)}
-                className="w-full sm:w-auto pl-3 pr-8 py-1.5 rounded-xl bg-[#141720] border border-white/15 text-xs font-semibold text-gray-200 outline-none hover:border-cinema-gold/60 focus:border-cinema-gold transition-colors cursor-pointer appearance-none shadow-sm"
-              >
-                {GENRES.map((g) => (
-                  <option key={g} value={g} className="bg-[#0D0F14] text-white">
-                    {g === "Todos" ? "Todos los Géneros" : g}
-                  </option>
-                ))}
-              </select>
-              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">
-                ▼
-              </span>
-            </div>
-
+          {/* Controles de Orden y Botón de Filtros Avanzados */}
+          <div className="flex items-center gap-2 justify-end flex-shrink-0">
             {/* Selector de Orden */}
-            <div className="relative flex-grow sm:flex-grow-0">
+            <div className="relative">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="w-full sm:w-auto pl-3 pr-8 py-1.5 rounded-xl bg-amber-500/10 border border-cinema-gold/40 text-xs font-bold text-cinema-gold outline-none hover:border-cinema-gold transition-colors cursor-pointer appearance-none shadow-sm"
+                className="pl-2.5 pr-7 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-gray-200 outline-none hover:border-cinema-gold/50 focus:border-cinema-gold transition-colors cursor-pointer appearance-none shadow-sm"
               >
                 <option value="ratingDesc" className="bg-[#0D0F14] text-white">★ Mejor Calificadas</option>
                 <option value="yearDesc" className="bg-[#0D0F14] text-white">📅 Más Recientes</option>
                 <option value="criticsDesc" className="bg-[#0D0F14] text-white">🍅 Tomatometer Crítica</option>
                 <option value="audienceDesc" className="bg-[#0D0F14] text-white">🍿 Popcornmeter Público</option>
               </select>
-              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-cinema-gold">
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-gray-400">
                 ▼
               </span>
             </div>
 
-            {/* Botón Restablecer Filtros si hay alguno activo */}
+            {/* Botón Colapsable de Filtros Avanzados */}
+            {(() => {
+              const activeCount =
+                (selectedDecade !== "all" ? 1 : 0) +
+                (selectedCountry !== "all" ? 1 : 0) +
+                (selectedGenre !== "Todos" ? 1 : 0);
+              return (
+                <button
+                  onClick={() => setShowFiltersPanel((prev) => !prev)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                    showFiltersPanel || activeCount > 0
+                      ? "bg-amber-500/20 text-cinema-gold border-cinema-gold font-bold shadow-[0_0_10px_rgba(229,169,60,0.2)]"
+                      : "bg-white/5 hover:bg-white/10 text-gray-300 border-white/10"
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Filtros</span>
+                  {activeCount > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-cinema-gold text-black text-[10px] font-black">
+                      {activeCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })()}
+
+            {/* Botón Limpiar filtros si hay alguno activo */}
             {(selectedCollection !== "all" ||
               selectedDecade !== "all" ||
               selectedCountry !== "all" ||
@@ -618,7 +577,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                   setSearchQuery("");
                 }}
                 title="Restablecer todos los filtros"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 border border-white/10 hover:border-rose-500/30 text-xs font-semibold transition-all whitespace-nowrap"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-all whitespace-nowrap"
               >
                 <X className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Limpiar</span>
@@ -626,6 +585,70 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* Panel Colapsable de Filtros Técnicos (Época, Género, País) */}
+        {showFiltersPanel && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl bg-[#0D0F14]/95 border border-cinema-gold/30 shadow-2xl animate-in fade-in slide-in-from-top-2">
+            {/* Décadas */}
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+              <span className="text-[10px] font-mono text-cinema-gold font-bold uppercase tracking-wider mr-1.5 flex-shrink-0">
+                Época:
+              </span>
+              {DECADES.map((d) => (
+                <button
+                  key={d.id}
+                  onClick={() => setSelectedDecade(d.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                    selectedDecade === d.id
+                      ? "bg-cinema-gold text-black font-bold shadow-sm"
+                      : "bg-white/5 hover:bg-white/10 text-gray-300 border border-white/5"
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Selectores de País y Género */}
+            <div className="flex items-center gap-2 flex-shrink-0 justify-end">
+              {/* País */}
+              <div className="relative">
+                <select
+                  value={selectedCountry}
+                  onChange={(e) => setSelectedCountry(e.target.value)}
+                  className="pl-3 pr-7 py-1.5 rounded-xl bg-[#141720] border border-white/15 text-xs font-semibold text-gray-200 outline-none hover:border-cinema-gold/60 focus:border-cinema-gold transition-colors cursor-pointer appearance-none shadow-sm"
+                >
+                  {COUNTRIES.map((c) => (
+                    <option key={c.id} value={c.id} className="bg-[#0D0F14] text-white">
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-gray-400">
+                  ▼
+                </span>
+              </div>
+
+              {/* Género */}
+              <div className="relative">
+                <select
+                  value={selectedGenre}
+                  onChange={(e) => setSelectedGenre(e.target.value)}
+                  className="pl-3 pr-7 py-1.5 rounded-xl bg-[#141720] border border-white/15 text-xs font-semibold text-gray-200 outline-none hover:border-cinema-gold/60 focus:border-cinema-gold transition-colors cursor-pointer appearance-none shadow-sm"
+                >
+                  {GENRES.map((g) => (
+                    <option key={g} value={g} className="bg-[#0D0F14] text-white">
+                      {g === "Todos" ? "Todos los Géneros" : g}
+                    </option>
+                  ))}
+                </select>
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-gray-400">
+                  ▼
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Badge Activo de Filtro por Director */}
         {selectedDirector && (
